@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from pydantic import BaseModel
 from google import genai
+from google.genai.errors import APIError
 
 # 1. Define the structure of a single test case
 class TestCase(BaseModel):
@@ -35,27 +36,41 @@ if st.button("Generate Test Cases", type="primary"):
         st.warning("Please enter a feature description first.")
     else:
         with st.spinner("Generating test cases with Gemini..."):
-            client = genai.Client(api_key=api_key)
-            response = client.models.generate_content(
-                model="gemini-3.8-flash",
-                contents=f"Generate comprehensive positive, negative, and edge test cases for: {feature_desc}",
-                config={
-                    "response_mime_type": "application/json",
-                    "response_schema": TestSuite,
-                },
-            )
-            
-            # 3. Display results in a table & offer CSV download
-            data = response.parsed.model_dump()["test_cases"]
-            df = pd.DataFrame(data)
-            
-            st.success(f"Generated {len(df)} test cases!")
-            st.dataframe(df, use_container_width=True)
-            
-            csv = df.to_csv(index=False).encode("utf-8")
-            st.download_button(
-                label="Download as CSV",
-                data=csv,
-                file_name="test_cases.csv",
-                mime="text/csv",
-            )
+            try:
+                
+                client = genai.Client(api_key=api_key)
+                response = client.models.generate_content(
+                    model="gemini-3.8-flash",
+                    contents=f"Generate comprehensive positive, negative, and edge test cases for: {feature_desc}",
+                    config={
+                        "response_mime_type": "application/json",
+                        "response_schema": TestSuite,
+                    },
+                )
+                
+                # 3. Display results in a table & offer CSV download
+                data = response.parsed.model_dump()["test_cases"]
+                df = pd.DataFrame(data)
+                
+                st.success(f"Generated {len(df)} test cases!")
+                st.dataframe(df, use_container_width=True)
+                
+                csv = df.to_csv(index=False).encode("utf-8")
+                st.download_button(
+                    label="Download as CSV",
+                    data=csv,
+                    file_name="test_cases.csv",
+                    mime="text/csv",
+                )
+
+            except APIError as e:
+                if e.code == 400 or "API_KEY_INVALID" in str(e):
+                    st.error("❌ Invalid API Key. Please check your key and try again.")
+                elif e.code == 429:
+                    st.error("⏳ Rate limit or quota exceeded. Please wait a minute or check your Google AI Studio quota.")
+                elif e.code == 503:
+                    st.error("🚧 Gemini servers are temporarily overloaded. Please try again in a few seconds.")
+                else:
+                    st.error(f"❌ Gemini API Error ({e.code}): {e.message}")
+
+
