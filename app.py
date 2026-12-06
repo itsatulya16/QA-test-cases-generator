@@ -35,7 +35,7 @@ if st.button("Generate Test Cases", type="primary"):
         st.warning("Please enter a feature description first.")
     else:
         with st.spinner("Generating test cases with Gemini..."):
-            client = genai.Client(api_key)
+            client = genai.Client(api_key=api_key)
             response = client.models.generate_content(
                 model="gemini-3.8-flash",
                 contents=f"Generate comprehensive positive, negative, and edge test cases for: {feature_desc}",
