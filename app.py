@@ -34,6 +34,8 @@ feature_desc = st.text_area(
 if st.button("Generate Test Cases", type="primary"):
     if not feature_desc.strip():
         st.warning("Please enter a feature description first.")
+    elif not api_key.strip():
+        st.warning("Please enter a api key first.")    
     else:
         with st.spinner("Generating test cases with Gemini..."):
             try:
